@@ -11,7 +11,11 @@ def keyStorePassword = System.getenv("KEY_STORE_PASSWORD")
 def signingKeyAlias = System.getenv("KEY_ALIAS")
 def signingKeyPassword = System.getenv("KEY_PASSWORD")
 def baseVersionCode = 1115
-def appVersionName = "5.7.1"
+// Version of the original PipePipe this fork is based on.
+def upstreamVersionName = "5.7.1"
+// Build number of this fork: raise it for every published build.
+def forkBuildNumber = 1
+def appVersionName = "${upstreamVersionName}-zoom.${forkBuildNumber}".toString()
 def abiCodes = ['armeabi-v7a': 1, 'x86': 2, 'x86_64': 3, 'arm64-v8a': 4]
 def stableBuildConfigVersionCode =
         (100 * baseVersionCode) + abiCodes['armeabi-v7a']
@@ -156,7 +160,7 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         }
         output.versionCode.set(versionCode)
         output.outputFileName.set(
-                "PipePipe_${appVersionName}-${abi ?: 'universal'}-${variant.name}.apk")
+                "PipePipe-PortraitZoom_${appVersionName}_${abi ?: 'universal'}-${variant.name}.apk")
     }
 }
 

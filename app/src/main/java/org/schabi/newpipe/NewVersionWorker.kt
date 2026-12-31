@@ -49,7 +49,10 @@ class NewVersionWorker(
         apkLocationUrl: String?,
         isManual: Boolean
     ) {
-        val currentVersion = parseVersion(BuildConfig.VERSION_NAME)
+        val currentVersion = parseVersion(
+            // Compare only the original version, without this fork's "-zoom.N" build number.
+            BuildConfig.VERSION_NAME.substringBefore("-zoom.")
+        )
         val newVersion = parseVersion(versionName)
         if (compareVersions(currentVersion, newVersion) >= 0) {
             if (isManual) {
