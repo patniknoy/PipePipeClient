@@ -2,6 +2,8 @@
 
 **This is an unofficial, modified version of [PipePipeClient](https://github.com/InfinityLoop1308/PipePipeClient)**, the Android app code of [PipePipe](https://github.com/InfinityLoop1308/PipePipe). It is not made, endorsed or supported by the PipePipe developers. Please don't report problems with this version to them.
 
+⚠️ **Disclaimer: this mod was made with AI (Claude).** It is not guaranteed to work, may contain bugs, and may stop working at any time. Use it at your own risk and back up your data first.
+
 For the full description, features and screenshots, see the main repository: **[patniknoy/PipePipe](https://github.com/patniknoy/PipePipe)**.
 
 ## Branches
