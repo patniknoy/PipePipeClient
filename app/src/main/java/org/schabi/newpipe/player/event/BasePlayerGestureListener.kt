@@ -98,8 +98,6 @@ abstract class BasePlayerGestureListener(
     // [main, outside fullscreen] distance between the fingers, 0 when it has to be measured anew
     private var pinchSpan = 0f
     private val pinchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat()
-    /** The parents that must not split a pinch while a finger is on the player. */
-    private val unsplitParents = mutableListOf<ViewGroup>()
 
     private val tossFlingVelocity = PlayerHelper.getTossFlingVelocity()
 
@@ -145,21 +143,9 @@ abstract class BasePlayerGestureListener(
      * Pinch detection for the small player above the page. [ScaleGestureDetector] ignores fingers
      * that are less than 27 mm apart, which is most of the height of that player.
      */
-    private fun onPinchOutsideFullscreen(v: View, event: MotionEvent) {
+    private fun onPinchOutsideFullscreen(event: MotionEvent) {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                pinchSpan = 0f
-                // Also send the player a second finger that lands next to it, on the page.
-                var parent = v.parent
-                while (parent is ViewGroup) {
-                    if (parent.isMotionEventSplittingEnabled) {
-                        parent.isMotionEventSplittingEnabled = false
-                        unsplitParents.add(parent)
-                    }
-                    parent = parent.parent
-                }
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> pinchSpan = 0f
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> pinchSpan = 0f
             MotionEvent.ACTION_POINTER_UP -> {
                 pinchSpan = 0f
                 if (event.pointerCount == 2 && isPinchingInMain) {
@@ -218,7 +204,7 @@ abstract class BasePlayerGestureListener(
             if (player.isFullscreen) {
                 scaleGestureDetector.onTouchEvent(event)
             } else {
-                onPinchOutsideFullscreen(v, event)
+                onPinchOutsideFullscreen(event)
             }
         }
         if (!isPinchingInMain && !suppressMainGestureUntilUp && event.pointerCount == 1) {
@@ -283,8 +269,6 @@ abstract class BasePlayerGestureListener(
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                unsplitParents.forEach { it.isMotionEventSplittingEnabled = true }
-                unsplitParents.clear()
                 v.parent.requestDisallowInterceptTouchEvent(false)
                 velocityTracker?.recycle()
                 velocityTracker = null

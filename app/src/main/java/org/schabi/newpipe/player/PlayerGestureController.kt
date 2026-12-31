@@ -3,6 +3,7 @@ package org.schabi.newpipe.player
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.RelativeLayout
@@ -99,6 +100,33 @@ class PlayerGestureController(private val player: Player) {
         gestureListenerInternal = PlayerGestureListener(player, player.service)
         gestureDetectorInternal = GestureDetectorCompat(player.context, gestureListenerInternal)
         binding.root.setOnTouchListener(gestureListenerInternal)
+        binding.root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            private val unsplitParents = mutableListOf<ViewGroup>()
+
+            /**
+             * The player above the page is small: when one finger is on it and the other lands
+             * next to it, send both to the player. Android decides this when the first finger
+             * goes down, so it has to be set up before.
+             */
+            override fun onViewAttachedToWindow(v: View) {
+                var parent = v.parent
+                while (parent is ViewGroup) {
+                    if (parent.isMotionEventSplittingEnabled) {
+                        parent.isMotionEventSplittingEnabled = false
+                        unsplitParents.add(parent)
+                    }
+                    if (parent.id == R.id.fragment_player_holder) {
+                        break
+                    }
+                    parent = parent.parent
+                }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                unsplitParents.forEach { it.isMotionEventSplittingEnabled = true }
+                unsplitParents.clear()
+            }
+        })
         binding.root.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
             onLayoutChange(v, l, t, r, b, ol, ot, or, ob)
         }
