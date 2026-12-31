@@ -95,6 +95,12 @@ abstract class BasePlayerGestureListener(
     private var isMovingInPopup = false
     private var isResizing = false
 
+    // [main, outside fullscreen] distance between the fingers, 0 when it has to be measured anew
+    private var pinchSpan = 0f
+    private val pinchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat()
+    /** The parents that must not split a pinch while a finger is on the player. */
+    private val unsplitParents = mutableListOf<ViewGroup>()
+
     private val tossFlingVelocity = PlayerHelper.getTossFlingVelocity()
 
     // [popup] initial coordinates and distance between fingers
@@ -135,6 +141,58 @@ abstract class BasePlayerGestureListener(
     private var mainStreamDownY = 0f
     private var mainStreamDownPortion = DisplayPortion.MIDDLE
 
+    /**
+     * Pinch detection for the small player above the page. [ScaleGestureDetector] ignores fingers
+     * that are less than 27 mm apart, which is most of the height of that player.
+     */
+    private fun onPinchOutsideFullscreen(v: View, event: MotionEvent) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pinchSpan = 0f
+                // Also send the player a second finger that lands next to it, on the page.
+                var parent = v.parent
+                while (parent is ViewGroup) {
+                    if (parent.isMotionEventSplittingEnabled) {
+                        parent.isMotionEventSplittingEnabled = false
+                        unsplitParents.add(parent)
+                    }
+                    parent = parent.parent
+                }
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> pinchSpan = 0f
+            MotionEvent.ACTION_POINTER_UP -> {
+                pinchSpan = 0f
+                if (event.pointerCount == 2 && isPinchingInMain) {
+                    gestureController.onPinchZoomEnd()
+                    isPinchingInMain = false
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount < 2) {
+                    return
+                }
+                val span = hypot(event.getX(0) - event.getX(1), event.getY(0) - event.getY(1))
+                    .coerceAtLeast(pinchSlop)
+                val focusX = (event.getX(0) + event.getX(1)) / 2
+                val focusY = (event.getY(0) + event.getY(1)) / 2
+                if (pinchSpan == 0f) {
+                    pinchSpan = span
+                    if (isPinchingInMain) {
+                        // A third finger came or went: go on from the new position.
+                        gestureController.onPinchZoomStart(focusX, focusY)
+                    }
+                } else if (isPinchingInMain) {
+                    gestureController.onPinchZoom(span / pinchSpan, focusX, focusY)
+                    pinchSpan = span
+                } else if (abs(span - pinchSpan) > pinchSlop) {
+                    isPinchingInMain = true
+                    pinchSpan = span
+                    gestureController.onPinchZoomStart(focusX, focusY)
+                }
+            }
+        }
+    }
+
     private fun onTouchInMain(v: View, event: MotionEvent): Boolean {
         if (gestureController.isPinchToZoomEnabled &&
             event.actionMasked == MotionEvent.ACTION_POINTER_DOWN
@@ -157,7 +215,11 @@ abstract class BasePlayerGestureListener(
             }
         }
         if (gestureController.isPinchToZoomEnabled) {
-            scaleGestureDetector.onTouchEvent(event)
+            if (player.isFullscreen) {
+                scaleGestureDetector.onTouchEvent(event)
+            } else {
+                onPinchOutsideFullscreen(v, event)
+            }
         }
         if (!isPinchingInMain && !suppressMainGestureUntilUp && event.pointerCount == 1) {
             gestureController.gestureDetector.onTouchEvent(event)
@@ -221,6 +283,8 @@ abstract class BasePlayerGestureListener(
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                unsplitParents.forEach { it.isMotionEventSplittingEnabled = true }
+                unsplitParents.clear()
                 v.parent.requestDisallowInterceptTouchEvent(false)
                 velocityTracker?.recycle()
                 velocityTracker = null
