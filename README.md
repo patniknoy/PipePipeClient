@@ -4,7 +4,7 @@
 
 ⚠️ **Disclaimer: this mod was made with AI (Claude).** It is not guaranteed to work, may contain bugs, and may stop working at any time. Use it at your own risk and back up your data first.
 
-**Version: 5.7.1-zoom.1** (based on original PipePipe **5.7.1**, build **1** of this fork)
+**Version: 5.7.1-zoom.2** (based on original PipePipe **5.7.1**, build **2** of this fork)
 
 Changes, 31 December 2026:
 

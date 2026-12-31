@@ -14,7 +14,7 @@ def baseVersionCode = 1115
 // Version of the original PipePipe this fork is based on.
 def upstreamVersionName = "5.7.1"
 // Build number of this fork: raise it for every published build.
-def forkBuildNumber = 1
+def forkBuildNumber = 2
 def appVersionName = "${upstreamVersionName}-zoom.${forkBuildNumber}".toString()
 def abiCodes = ['armeabi-v7a': 1, 'x86': 2, 'x86_64': 3, 'arm64-v8a': 4]
 def stableBuildConfigVersionCode =
