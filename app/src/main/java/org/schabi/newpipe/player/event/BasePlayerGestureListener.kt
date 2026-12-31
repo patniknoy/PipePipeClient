@@ -148,6 +148,13 @@ abstract class BasePlayerGestureListener(
             if (gestureController.longPressSpeedingEnabled) {
                 stopLongPressSpeeding()
             }
+            if (!player.isFullscreen) {
+                // Outside fullscreen a second finger starts a pinch: keep the page and the bottom
+                // sheet from taking the stream, and ignore the finger that is left afterwards.
+                suppressMainGestureUntilUp = true
+                mainStreamClaimed = true
+                v.parent.requestDisallowInterceptTouchEvent(true)
+            }
         }
         if (gestureController.isPinchToZoomEnabled) {
             scaleGestureDetector.onTouchEvent(event)
@@ -174,6 +181,7 @@ abstract class BasePlayerGestureListener(
                 mainStreamMinimizeInFullscreen =
                     minimizeGestureMode == MinimizeGestureMode.MINIMIZE_GESTURE_FULLSCREEN_AND_NON_FULLSCREEN
                 mainStreamClaimed = player.isFullscreen
+                    || gestureController.isZoomed
                     || gestureController.isFullscreenGestureEnabled
                     || minimizeGestureMode != MinimizeGestureMode.MINIMIZE_GESTURE_NON_FULLSCREEN
                 mainStreamDownX = event.x
@@ -201,7 +209,10 @@ abstract class BasePlayerGestureListener(
                             && travelDown >= RELINQUISH_DOWN_TRAVEL_PX
                             && travelDown > abs(event.x - mainStreamDownX)
                     } else {
-                        event.pointerCount > 1 || travelDown >= RELINQUISH_DOWN_TRAVEL_PX
+                        // While zoomed or pinching, drags pan the video instead of the page.
+                        !gestureController.isZoomed
+                            && !suppressMainGestureUntilUp
+                            && (event.pointerCount > 1 || travelDown >= RELINQUISH_DOWN_TRAVEL_PX)
                     }
                     if (belongsToSheet) {
                         mainStreamClaimed = false

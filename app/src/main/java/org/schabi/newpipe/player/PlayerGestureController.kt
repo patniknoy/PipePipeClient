@@ -230,7 +230,7 @@ class PlayerGestureController(private val player: Player) {
     //region Pinch to zoom
 
     val isPinchToZoomEnabled: Boolean
-        get() = player.isFullscreen && PlayerHelper.isPinchToZoomEnabled(player.context)
+        get() = PlayerHelper.isPinchToZoomEnabled(player.context)
 
     fun resetPinchZoom() {
         val binding = player.binding

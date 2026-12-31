@@ -95,7 +95,7 @@ class PlayerUiModeController(private val player: Player) {
 
         isFullscreen = fullscreen
         pendingFullscreen = false
-        // Pinch zoom is fullscreen-only and never survives either direction of the transition.
+        // Pinch zoom never survives either direction of the fullscreen transition.
         player.gestureController.resetPinchZoom()
         if (!isFullscreen) {
             player.controlsVisibilityController.setLocked(false)
